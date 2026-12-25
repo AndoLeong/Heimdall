@@ -1,0 +1,72 @@
+# Example GitLab CI job using the same Heimdall Docker image as laptop scans.
+# Build or publish heimdall:local (or your registry tag) and set HEIMDALL_IMAGE.
+#
+# Folder-first default: no image pulls and no download fetching.
+# Persist /cache across jobs with a GitLab cache or a runner volume.
+
+variables:
+  HEIMDALL_IMAGE: heimdall:local
+
+heimdall-scan:
+  image:
+    name: $HEIMDALL_IMAGE
+    entrypoint: [""]
+  stage: test
+  cache:
+    key: heimdall-cache
+    paths:
+      - .heimdall-cache/
+  script:
+    - mkdir -p "$CI_PROJECT_DIR/heimdall-out" "$CI_PROJECT_DIR/.heimdall-cache"
+    - chmod -R a+rwX "$CI_PROJECT_DIR/heimdall-out" "$CI_PROJECT_DIR/.heimdall-cache"
+    - heimdall scan
+        --src "$CI_PROJECT_DIR"
+        --out "$CI_PROJECT_DIR/heimdall-out"
+        --cache "$CI_PROJECT_DIR/.heimdall-cache"
+  artifacts:
+    when: always
+    paths:
+      - heimdall-out/sbom.cdx.json
+      - heimdall-out/findings.json
+      - heimdall-out/report-dev.md
+      - heimdall-out/report-exec.md
+    expire_in: 14 days
+
+# Optional fuller picture: allow Trivy to pull Dockerfile base images.
+heimdall-scan-with-base-images:
+  extends: heimdall-scan
+  rules:
+    - if: $HEIMDALL_PULL_BASE_IMAGES == "1"
+  script:
+    - mkdir -p "$CI_PROJECT_DIR/heimdall-out" "$CI_PROJECT_DIR/.heimdall-cache"
+    - chmod -R a+rwX "$CI_PROJECT_DIR/heimdall-out" "$CI_PROJECT_DIR/.heimdall-cache"
+    - heimdall scan
+        --src "$CI_PROJECT_DIR"
+        --out "$CI_PROJECT_DIR/heimdall-out"
+        --cache "$CI_PROJECT_DIR/.heimdall-cache"
+        --pull-base-images
+
+# Fast re-check of an existing SBOM after the CVE DB refreshes.
+heimdall-rescan-sbom:
+  image:
+    name: $HEIMDALL_IMAGE
+    entrypoint: [""]
+  stage: test
+  rules:
+    - if: $HEIMDALL_RESCAN_SBOM == "1"
+  cache:
+    key: heimdall-cache
+    paths:
+      - .heimdall-cache/
+  script:
+    - mkdir -p "$CI_PROJECT_DIR/heimdall-out" "$CI_PROJECT_DIR/.heimdall-cache"
+    - chmod -R a+rwX "$CI_PROJECT_DIR/heimdall-out" "$CI_PROJECT_DIR/.heimdall-cache"
+    - heimdall rescan-sbom "$CI_PROJECT_DIR/heimdall-out/sbom.cdx.json"
+        --out "$CI_PROJECT_DIR/heimdall-out"
+        --cache "$CI_PROJECT_DIR/.heimdall-cache"
+  artifacts:
+    when: always
+    paths:
+      - heimdall-out/findings.json
+      - heimdall-out/report-dev.md
+      - heimdall-out/report-exec.md
