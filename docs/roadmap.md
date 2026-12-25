@@ -6,6 +6,10 @@ Workload key: **S** = small (about 1 PR), **M** = medium (about 2 PRs), **L** = 
 
 Folder-first Docker scanner, nested archive inspection, static download reporting, opt-in fetch/image pulls, SBOM re-scan, KEV/EPSS enrichment, CVSS/CWE plain English, dual Markdown reports, host wrappers, GitLab CI example, and a local check script.
 
+## v1.1 — proposed fixes
+
+Deterministic `proposed-fixes.md` and `proposed-fixes.patch` generation for unique Python, Node, Maven, Go, and Dockerfile edits. `/src` stays read-only. Major upgrades, nested archives, shared Maven properties, and unfixed CVEs stay in manual review.
+
 ## v2 — higher signal, still deterministic
 
 | Item | Value | Effort | Why |
@@ -37,3 +41,4 @@ Suggested v3 order: CSV (S), HTML (S), policy allowlists (M), attestations (M), 
 - Replacing Trivy’s vulnerability matching engine
 - Runtime agents or host EDR
 - Automatic dependency upgrades or pull-request bots
+- Applying proposed patches back into the scanned tree

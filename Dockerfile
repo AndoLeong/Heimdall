@@ -4,7 +4,7 @@ ARG TRIVY_VERSION=0.77.0
 
 LABEL org.opencontainers.image.title="Heimdall" \
       org.opencontainers.image.description="Folder-first SBOM and CVE scanner" \
-      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.version="1.1.0" \
       org.opencontainers.image.licenses="MIT"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

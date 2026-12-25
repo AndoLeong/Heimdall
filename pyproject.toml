@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "heimdall"
-version = "1.0.0"
+version = "1.1.0"
 description = "Folder-first SBOM and CVE scanner packaged for Docker and GitLab CI"
 readme = "README.md"
 license = { text = "MIT" }

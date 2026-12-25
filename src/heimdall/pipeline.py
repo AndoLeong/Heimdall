@@ -19,6 +19,7 @@ from heimdall.discovery import discover
 from heimdall.downloads import extract_from_file, fetch_download
 from heimdall.enrich import Fetcher, enrich_findings
 from heimdall.errors import DownloadSafetyError
+from heimdall.fixes import annotate_findings, build_proposals
 from heimdall.jsonutil import dump_file, load_file
 from heimdall.manifests import build_index
 from heimdall.models import DependencyRelation, DependencyScope, Finding, finding_sort_key
@@ -319,6 +320,8 @@ def run_scan(
     findings = sorted(unique.values(), key=finding_sort_key)
 
     enrichment = enrich_findings(findings, config.cache, offline=config.offline, fetcher=fetcher)
+    proposals = build_proposals(config.src, findings)
+    annotate_findings(findings, proposals)
     discovery_meta: dict[str, object] = {
         "ecosystems": discovery.ecosystems,
         "manifests": discovery.manifests,
@@ -347,6 +350,7 @@ def run_scan(
         generated_at=generated_at,
         scan_mode="folder",
         extras=extras,
+        proposals=proposals,
     )
     return {"summary": summary.to_dict(), "finding_count": len(findings)}
 
@@ -371,6 +375,8 @@ def run_rescan(
     findings = [_finalize_finding(finding) for finding in parse_trivy_results(payload)]
     findings = sorted(findings, key=finding_sort_key)
     enrichment = enrich_findings(findings, config.cache, offline=config.offline, fetcher=fetcher)
+    proposals = build_proposals(None, findings)
+    annotate_findings(findings, proposals)
     sbom = load_file(config.sbom)
     ecosystems: list[str] = []
     if isinstance(sbom, dict):
@@ -403,5 +409,6 @@ def run_rescan(
         generated_at=generated_at,
         scan_mode="rescan-sbom",
         extras=extras,
+        proposals=proposals,
     )
     return {"summary": summary.to_dict(), "finding_count": len(findings)}

@@ -1,4 +1,4 @@
-"""Write findings.json, report-dev.md, and report-exec.md."""
+"""Write findings.json, proposed fixes, report-dev.md, and report-exec.md."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from heimdall.config import HIGH_EPSS_THRESHOLD
+from heimdall.fixes import ProposalBundle, write_proposed_fixes
 from heimdall.jsonutil import dump_file
 from heimdall.models import (
     EnrichmentMeta,
@@ -65,6 +66,7 @@ def write_findings_json(
     generated_at: str,
     scan_mode: str,
     extras: dict[str, object],
+    proposals: ProposalBundle | None = None,
 ) -> None:
     payload = {
         "schema": "heimdall.findings.v1",
@@ -75,6 +77,24 @@ def write_findings_json(
         "findings": [f.to_dict() for f in sorted(findings, key=finding_sort_key)],
         **extras,
     }
+    if proposals is not None:
+        payload["proposals"] = {
+            **proposals.counts(),
+            "outputs": ["proposed-fixes.md", "proposed-fixes.patch"],
+            "items": [
+                {
+                    "proposal_id": item.proposal_id,
+                    "status": item.status,
+                    "kind": item.kind,
+                    "target_path": item.target_path,
+                    "finding_ids": item.finding_ids,
+                    "cve_ids": item.cve_ids,
+                    "package_name": item.package_name,
+                    "fixed_version": item.fixed_version,
+                }
+                for item in proposals.proposals
+            ],
+        }
     dump_file(path, payload)
 
 
@@ -103,6 +123,10 @@ def render_dev_report(
             f"downloads {summary.download_count})"
         ),
         (f"Enrichment: KEV `{enrichment.kev_status}`, EPSS `{enrichment.epss_status}`"),
+        (
+            "Proposed fixes: [`proposed-fixes.md`](proposed-fixes.md) · "
+            "patch [`proposed-fixes.patch`](proposed-fixes.patch)"
+        ),
         "",
         "Findings are grouped by manifest, archive, or Dockerfile. Direct and transitive "
         "dependencies are listed separately. Unfixed CVEs are collected at the end of each group.",
@@ -326,6 +350,7 @@ def write_reports(
     generated_at: str,
     scan_mode: str,
     extras: dict[str, object],
+    proposals: ProposalBundle | None = None,
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     write_findings_json(
@@ -336,7 +361,10 @@ def write_reports(
         generated_at=generated_at,
         scan_mode=scan_mode,
         extras=extras,
+        proposals=proposals,
     )
+    if proposals is not None:
+        write_proposed_fixes(out_dir, proposals, generated_at)
     (out_dir / "report-dev.md").write_text(
         render_dev_report(findings, summary, enrichment, generated_at),
         encoding="utf-8",

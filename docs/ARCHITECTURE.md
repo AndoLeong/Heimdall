@@ -12,13 +12,14 @@ Heimdall is a thin, typed Python CLI that orchestrates Trivy and then applies de
 6. **Optional download fetch** when `--fetch-downloads` is set. Artifacts land in scratch space, SHA-256 is recorded, and the artifact is scanned.
 7. **Normalize** Trivy JSON into Heimdall findings: package, versions, CVSS, CWE, source path, direct vs transitive, runtime vs development.
 8. **Enrich** CVEs with CISA KEV membership and FIRST EPSS 30-day probability. Translate CVSS vectors and CWE IDs into plain English. Assign a rule-based fix difficulty.
-9. **Report** `sbom.cdx.json`, `findings.json`, `report-dev.md`, and `report-exec.md`.
+9. **Propose fixes** by reading editable manifests and Dockerfiles in the source tree. Heimdall emits deterministic before/after snippets and a unified patch for unique matches, and records `patched`, `snippet-only`, or `manual` on each finding.
+10. **Report** `sbom.cdx.json`, `findings.json`, `report-dev.md`, `report-exec.md`, `proposed-fixes.md`, and `proposed-fixes.patch`.
 
-`heimdall rescan-sbom` skips discovery and archive extraction. It asks Trivy to re-evaluate an existing CycloneDX SBOM against the current vulnerability DB, then runs the same enrichment and reporting stages.
+`heimdall rescan-sbom` skips discovery and archive extraction. It asks Trivy to re-evaluate an existing CycloneDX SBOM against the current vulnerability DB, then runs the same enrichment and reporting stages. Because no source tree is mounted, proposed-fix outputs mark findings as manual review and the patch stays empty.
 
 ## Security model
 
-- **Read-only source.** Host wrappers mount the target folder at `/src` with `readonly`. The container never writes into the project tree.
+- **Read-only source.** Host wrappers mount the target folder at `/src` with `readonly`. The container never writes into the project tree. Proposed patches are written only under `/out`.
 - **Non-root runtime.** The image creates uid `10001` (`heimdall`) and drops to that user before the entrypoint. Host wrappers make the output directory writable by that uid.
 - **No unexpected network pulls.** Default scans do not pull images and do not fetch URLs found in scripts. Those actions require explicit flags.
 - **Archive guards.** Extraction rejects path traversal (zip-slip), symlink or hardlink escapes, and enforces max nesting depth, max extracted bytes, and max file count. `docker save` tarballs are scanned as images rather than unpacked as ordinary folders.
@@ -54,7 +55,7 @@ Trivy DB updates follow the same cache directory (`/cache/trivy`). `--skip-db-up
 
 ## Determinism
 
-Findings are sorted by severity, CVE, package, and path. JSON is written with sorted keys. Report grouping uses stable path order. Enrichment lookups are exact CVE matches. Fix difficulty and CVSS/CWE translation are pure functions of the finding fields.
+Findings are sorted by severity, CVE, package, and path. JSON is written with sorted keys. Report grouping uses stable path order. Enrichment lookups are exact CVE matches. Fix difficulty and CVSS/CWE translation are pure functions of the finding fields. Proposed edits use the same inputs: unique manifest matches, the highest required fixed version across CVEs for one package, and no invented versions, tags, or checksums.
 
 ## Direct vs transitive and scope
 

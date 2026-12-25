@@ -11,6 +11,13 @@ DependencyRelation = Literal["direct", "transitive", "unknown"]
 DependencyScope = Literal["runtime", "development", "unknown"]
 FindingKind = Literal["vulnerability", "misconfiguration", "download", "archive-safety"]
 EnrichmentStatus = Literal["ok", "cached", "offline", "unavailable"]
+ProposalStatus = Literal["patched", "snippet-only", "manual"]
+ProposalKind = Literal[
+    "direct-bump",
+    "transitive-override",
+    "dockerfile-hardening",
+    "manual",
+]
 
 SEVERITY_RANK: dict[str, int] = {
     "CRITICAL": 0,
@@ -68,6 +75,8 @@ class Finding:
     follows_redirects: bool | None = None
     version_pinned: bool | None = None
     checksum_present: bool | None = None
+    proposal_status: ProposalStatus | None = None
+    proposal_id: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

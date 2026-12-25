@@ -30,6 +30,8 @@ heimdall-scan:
       - heimdall-out/findings.json
       - heimdall-out/report-dev.md
       - heimdall-out/report-exec.md
+      - heimdall-out/proposed-fixes.md
+      - heimdall-out/proposed-fixes.patch
     expire_in: 14 days
 
 # Optional fuller picture: allow Trivy to pull Dockerfile base images.
@@ -70,3 +72,5 @@ heimdall-rescan-sbom:
       - heimdall-out/findings.json
       - heimdall-out/report-dev.md
       - heimdall-out/report-exec.md
+      - heimdall-out/proposed-fixes.md
+      - heimdall-out/proposed-fixes.patch

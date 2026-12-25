@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import zipfile
@@ -105,12 +106,22 @@ def _fake_runner_factory(src: Path) -> object:
     return runner
 
 
+def _hash_tree(root: Path) -> dict[str, str]:
+    digest: dict[str, str] = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            rel = path.relative_to(root).as_posix()
+            digest[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return digest
+
+
 def test_scan_pipeline_writes_outputs_and_matches_golden(
     tmp_path: Path, kev_payload: dict[str, object], epss_csv: str
 ) -> None:
     src = tmp_path / "src"
     src.mkdir()
     _write_project(src)
+    src_before = _hash_tree(src)
     out = tmp_path / "out"
     cache = tmp_path / "cache"
     cache.mkdir()
@@ -145,8 +156,37 @@ def test_scan_pipeline_writes_outputs_and_matches_golden(
     assert downloads
     assert findings["enrichment"]["kev_status"] == "offline"
 
+    assert _hash_tree(src) == src_before
+    assert (out / "proposed-fixes.md").is_file()
+    assert (out / "proposed-fixes.patch").is_file()
+    patch_text = (out / "proposed-fixes.patch").read_text(encoding="utf-8")
+    apply_root = tmp_path / "apply-src"
+    apply_root.mkdir()
+    _write_project(apply_root)
+    check = subprocess.run(
+        ["git", "apply", "--check", str(out / "proposed-fixes.patch")],
+        cwd=apply_root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert check.returncode == 0, check.stderr or check.stdout
+    assert "CVE-2021-44228" in (out / "proposed-fixes.md").read_text(encoding="utf-8")
+    assert "nested archive" in (out / "proposed-fixes.md").read_text(encoding="utf-8")
+    log4j = next(item for item in findings["findings"] if item.get("cve_id") == "CVE-2021-44228")
+    assert log4j["proposal_status"] == "patched"
+    nested_status = nested[0]["proposal_status"]
+    assert nested_status == "manual"
+    assert "proposals" in findings
+    _ = patch_text
+
     GOLDEN.mkdir(parents=True, exist_ok=True)
-    for name in ("report-dev.md", "report-exec.md"):
+    for name in (
+        "report-dev.md",
+        "report-exec.md",
+        "proposed-fixes.md",
+        "proposed-fixes.patch",
+    ):
         actual = (out / name).read_text(encoding="utf-8")
         golden_path = GOLDEN / name
         if not golden_path.exists():
