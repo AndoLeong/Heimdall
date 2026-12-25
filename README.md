@@ -6,14 +6,25 @@ Trivy is pinned in the image. Heimdall adds deterministic enrichment (CISA KEV, 
 
 ## What you get
 
-Each scan writes four files to the output directory:
+Each scan writes six files to the output directory:
 
 | File | Purpose |
 | --- | --- |
 | `sbom.cdx.json` | CycloneDX SBOM |
-| `findings.json` | Normalized, enriched findings |
+| `findings.json` | Normalized, enriched findings, including proposal status per finding |
 | `report-dev.md` | Developer fix report grouped by manifest, archive, or Dockerfile |
 | `report-exec.md` | Management summary with urgent items and fix difficulty |
+| `proposed-fixes.md` | Human-readable remediation guide with before/after snippets and manual-review notes |
+| `proposed-fixes.patch` | Unified diff of deterministic, conflict-free edits against the scanned tree |
+
+Heimdall never writes into the scanned source folder. After reviewing `proposed-fixes.md`, apply the patch from the project root:
+
+```bash
+git apply --check heimdall-out/proposed-fixes.patch
+git apply heimdall-out/proposed-fixes.patch
+```
+
+The patch omits major-version upgrades, nested-archive findings, unfixed CVEs, and any edit that is not a unique match in the source files.
 
 ## Prerequisites
 
@@ -99,7 +110,7 @@ CLI flags `--src`, `--out`, and `--cache` override those paths. Inside the offic
 
 ## GitLab CI
 
-Copy [`examples/gitlab-ci.yml`](examples/gitlab-ci.yml). It runs the same image, caches the vulnerability DB, and publishes the four report files as artifacts.
+Copy [`examples/gitlab-ci.yml`](examples/gitlab-ci.yml). It runs the same image, caches the vulnerability DB, and publishes the report and proposed-fix files as artifacts.
 
 ## Common errors
 

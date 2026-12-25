@@ -4,6 +4,7 @@ Generated: `2026-12-25T00:00:00Z`
 Posture: **Action required**
 Findings: 5 (vulnerabilities 3, misconfigurations 1, downloads 1)
 Enrichment: KEV `offline`, EPSS `offline`
+Proposed fixes: [`proposed-fixes.md`](proposed-fixes.md) · patch [`proposed-fixes.patch`](proposed-fixes.patch)
 
 Findings are grouped by manifest, archive, or Dockerfile. Direct and transitive dependencies are listed separately. Unfixed CVEs are collected at the end of each group.
 

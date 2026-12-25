@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 — 2026-12-25
+
+- Generate `proposed-fixes.md` and `proposed-fixes.patch` during folder scans
+- Propose unique, formatting-preserving edits for `requirements*.txt`, `pyproject.toml`, `package.json`, `pom.xml`, `go.mod`, and Dockerfiles
+- Merge multiple CVEs for the same package to the highest required fixed version
+- Keep `/src` read-only; omit ambiguous, major-version, nested-archive, and unfixed items from the patch
+- Record proposal status on each finding and link the new outputs from `report-dev.md`
+
 ## 1.0.0 — 2026-12-25
 
 Initial Heimdall v1 foundation.
